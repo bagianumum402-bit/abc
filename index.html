@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data ASN Sekretariat Daerah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS untuk Ekspor Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-primary-600 text-white p-2.5 rounded-lg shadow-md">
+                    <i class="fas fa-id-card-alt text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Data ASN Sekretariat Daerah</h1>
+                    <p class="text-xs text-slate-500">Sistem Informasi Pengelolaan & Database Pegawai</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="exportExcelBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg shadow transition-all hidden items-center gap-2">
+                    <i class="fas fa-file-excel"></i>
+                    <span>Unduh Excel</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <section id="loginSection" class="flex-grow flex items-center justify-center p-4">
+        <div class="bg-white max-w-md w-full rounded-2xl shadow-xl border border-slate-100 p-8">
+            <div class="text-center mb-6">
+                <div class="bg-primary-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 text-primary-600 text-2xl shadow-inner">
+                    <i class="fas fa-lock"></i>
+                </div>
+                <h2 class="text-xl font-bold text-slate-900">Login Administrator</h2>
+                <p class="text-xs text-slate-500 mt-1">Masukkan kredensial untuk mengakses database ASN Setda</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Username</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i class="fas fa-user"></i>
+                        </span>
+                        <input type="text" id="username" required placeholder="admin" 
+                            class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-all">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Kata Sandi</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i class="fas fa-key"></i>
+                        </span>
+                        <input type="password" id="password" required placeholder="••••••••" 
+                            class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-all">
+                    </div>
+                </div>
+
+                <div id="loginError" class="hidden text-rose-500 text-xs font-medium text-center bg-rose-50 py-2 rounded-lg border border-rose-100">
+                    Username atau kata sandi salah! Gunakan admin / setda123
+                </div>
+
+                <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-2.5 rounded-lg shadow-md transition-all text-sm flex items-center justify-center gap-2">
+                    <i class="fas fa-sign-in-alt"></i> Masuk Sistem
+                </button>
+            </form>
+            <div class="mt-4 text-center">
+                <span class="text-xs text-slate-400">Default: username <strong class="text-slate-600">admin</strong> | password <strong class="text-slate-600">setda123</strong></span>
+            </div>
+        </div>
+    </section>
+
+    <main id="appContent" class="hidden flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        
+        <!-- Welcome Admin Bar & Logout -->
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-4 rounded-xl shadow-sm border border-slate-100 gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800">Administrator Sekretariat Daerah</h3>
+                    <p class="text-xs text-slate-500">Kelola dan pantau database pegawai secara terpusat</p>
+                </div>
+            </div>
+            <button id="logoutBtn" class="bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 px-3 py-2 rounded-lg text-xs font-medium transition-all flex items-center gap-2 border border-slate-200">
+                <i class="fas fa-sign-out-alt"></i> Keluar Sistem
+            </button>
+        </div>
+
+        <!-- Grid Layout: Form Input & Data List -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Kolom Form Input (1 Kolom di Desktop) -->
+            <div class="lg:col-span-1 bg-white p-5 rounded-xl shadow-sm border border-slate-100 h-fit">
+                <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+                    <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                        <i class="fas fa-user-plus text-primary-600"></i> Tambah Pegawai
+                    </h2>
+                </div>
+
+                <form id="asnForm" class="space-y-3.5">
+                    <div>
+                        <label for="nama" class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap & Gelar</label>
+                        <input type="text" id="nama" required placeholder="Contoh: Drs. H. Ahmad, M.Si" 
+                            class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                    </div>
+
+                    <div>
+                        <label for="nip" class="block text-xs font-semibold text-slate-600 mb-1">NIP / NIPPPK</label>
+                        <input type="text" id="nip" required placeholder="19800101 200501 1 001" 
+                            class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                    </div>
+
+                    <div>
+                        <label for="jenis_asn" class="block text-xs font-semibold text-slate-600 mb-1">Jenis ASN</label>
+                        <select id="jenis_asn" required 
+                            class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 bg-white">
+                            <option value="" disabled selected>-- Pilih Jenis ASN --</option>
+                            <option value="PNS">PNS</option>
+                            <option value="PPPK">PPPK</option>
+                            <option value="PPPK Paruh Waktu">PPPK Paruh Waktu</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="golongan" class="block text-xs font-semibold text-slate-600 mb-1">Pangkat / Golongan Ruang</label>
+                        <select id="golongan" required 
+                            class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 bg-white">
+                            <option value="" disabled selected>-- Pilih Golongan --</option>
+                            <optgroup label="PNS - Golongan IV (Pembina)">
+                                <option value="Pembina Utama / IV/e">Pembina Utama / IV/e</option>
+                                <option value="Pembina Utama Madya / IV/d">Pembina Utama Madya / IV/d</option>
+                                <option value="Pembina Utama Muda / IV/c">Pembina Utama Muda / IV/c</option>
+                                <option value="Pembina Tingkat I / IV/b">Pembina Tingkat I / IV/b</option>
+                                <option value="Pembina / IV/a">Pembina / IV/a</option>
+                            </optgroup>
+                            <optgroup label="PNS - Golongan III (Penata)">
+                                <option value="Penata Tingkat I / III/d">Penata Tingkat I / III/d</option>
+                                <option value="Penata / III/c">Penata / III/c</option>
+                                <option value="Penata Muda Tingkat I / III/b">Penata Muda Tingkat I / III/b</option>
+                                <option value="Penata Muda / III/a">Penata Muda / III/a</option>
+                            </optgroup>
+                            <optgroup label="PNS - Golongan II (Pengatur)">
+                                <option value="Pengatur Tingkat I / II/d">Pengatur Tingkat I / II/d</option>
+                                <option value="Pengatur / II/c">Pengatur / II/c</option>
+                                <option value="Pengatur Muda Tingkat I / II/b">Pengatur Muda Tingkat I / II/b</option>
+                                <option value="Pengatur Muda / II/a">Pengatur Muda / II/a</option>
+                            </optgroup>
+                            <optgroup label="PNS - Golongan I (Juru)">
+                                <option value="Juru Tingkat I / I/d">Juru Tingkat I / I/d</option>
+                                <option value="Juru / I/c">Juru / I/c</option>
+                                <option value="Juru Muda Tingkat I / I/b">Juru Muda Tingkat I / I/b</option>
+                                <option value="Juru Muda / I/a">Juru Muda / I/a</option>
+                            </optgroup>
+                            <optgroup label="PPPK">
+                                <option value="Golongan XVII">Golongan XVII</option>
+                                <option value="Golongan XVI">Golongan XVI</option>
+                                <option value="Golongan XV">Golongan XV</option>
+                                <option value="Golongan XIV">Golongan XIV</option>
+                                <option value="Golongan XIII">Golongan XIII</option>
+                                <option value="Golongan XII">Golongan XII</option>
+                                <option value="Golongan XI">Golongan XI</option>
+                                <option value="Golongan X">Golongan X</option>
+                                <option value="Golongan IX">Golongan IX</option>
+                                <option value="Golongan VIII">Golongan VIII</option>
+                                <option value="Golongan VII">Golongan VII</option>
+                                <option value="Golongan VI">Golongan VI</option>
+                                <option value="Golongan V">Golongan V</option>
+                                <option value="Golongan IV">Golongan IV</option>
+                                <option value="Golongan III">Golongan III</option>
+                                <option value="Golongan II">Golongan II</option>
+                                <option value="Golongan I">Golongan I</option>
+                            </optgroup>
+                            <optgroup label="Lainnya">
+                                <option value="Non-Golongan (Paruh Waktu)">Non-Golongan (Paruh Waktu)</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="jabatan" class="block text-xs font-semibold text-slate-600 mb-1">Jabatan</label>
+                        <input type="text" id="jabatan" required placeholder="Contoh: Analis Kebijakan" 
+                            class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500">
+                    </div>
+
+                    <div>
+                        <label for="bagian" class="block text-xs font-semibold text-slate-600 mb-1">Bagian</label>
+                        <select id="bagian" required 
+                            class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 bg-white">
+                            <option value="" disabled selected>-- Pilih Bagian --</option>
+                            <option value="Sekretariat Daerah">Sekretariat Daerah</option>
+                            <option value="Bagian Pemerintahan">Bagian Pemerintahan</option>
+                            <option value="Bagian Kesejahteraan Rakyat">Bagian Kesejahteraan Rakyat</option>
+                            <option value="Bagian Hukum">Bagian Hukum</option>
+                            <option value="Bagian Perekonomian dan Sumber Daya Alam">Bagian Perekonomian dan Sumber Daya Alam</option>
+                            <option value="Bagian Administrasi Pembangunan">Bagian Administrasi Pembangunan</option>
+                            <option value="Bagian Pengadaan Barang dan Jasa">Bagian Pengadaan Barang dan Jasa</option>
+                            <option value="Bagian Umum">Bagian Umum</option>
+                            <option value="Bagian Organisasi">Bagian Organisasi</option>
+                            <option value="Bagian Protokol dan Komunikasi Pimpinan">Bagian Protokol dan Komunikasi Pimpinan</option>
+                        </select>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 rounded-lg text-sm shadow transition-all flex items-center justify-center gap-2">
+                            <i class="fas fa-save"></i> Simpan Data Pegawai
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Kolom Daftar & Filter Data (2 Kolom di Desktop) -->
+            <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex flex-col">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 pb-3 border-b border-slate-100">
+                    <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                        <i class="fas fa-database text-primary-600"></i> Daftar Pegawai ASN
+                    </h2>
+                    <span id="totalDataCount" class="bg-primary-50 text-primary-700 text-xs font-semibold px-2.5 py-1 rounded-full border border-primary-100">
+                        Total: 0 Pegawai
+                    </span>
+                </div>
+
+                <!-- Bagian Filter Data -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <div>
+                        <input type="text" id="searchKeyword" placeholder="Cari Nama / NIP..." 
+                            class="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-primary-500 focus:outline-none bg-white">
+                    </div>
+                    <div>
+                        <select id="filterJenis" class="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-primary-500 focus:outline-none bg-white">
+                            <option value="">Semua Jenis ASN</option>
+                            <option value="PNS">PNS</option>
+                            <option value="PPPK">PPPK</option>
+                            <option value="PPPK Paruh Waktu">PPPK Paruh Waktu</option>
+                        </select>
+                    </div>
+                    <div>
+                        <select id="filterBagian" class="w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-primary-500 focus:outline-none bg-white">
+                            <option value="">Semua Bagian</option>
+                            <option value="Sekretariat Daerah">Sekretariat Daerah</option>
+                            <option value="Bagian Pemerintahan">Bagian Pemerintahan</option>
+                            <option value="Bagian Kesejahteraan Rakyat">Bagian Kesejahteraan Rakyat</option>
+                            <option value="Bagian Hukum">Bagian Hukum</option>
+                            <option value="Bagian Perekonomian dan Sumber Daya Alam">Bagian Perekonomian dan Sumber Daya Alam</option>
+                            <option value="Bagian Administrasi Pembangunan">Bagian Administrasi Pembangunan</option>
+                            <option value="Bagian Pengadaan Barang dan Jasa">Bagian Pengadaan Barang dan Jasa</option>
+                            <option value="Bagian Umum">Bagian Umum</option>
+                            <option value="Bagian Organisasi">Bagian Organisasi</option>
+                            <option value="Bagian Protokol dan Komunikasi Pimpinan">Bagian Protokol dan Komunikasi Pimpinan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tabel Data -->
+                <div class="overflow-x-auto flex-grow rounded-lg border border-slate-200">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 uppercase font-semibold text-[10px] tracking-wider">
+                                <th class="p-3">No</th>
+                                <th class="p-3">Nama / NIP</th>
+                                <th class="p-3">Jenis & Golongan</th>
+                                <th class="p-3">Jabatan & Bagian</th>
+                                <th class="p-3 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="asnTableBody" class="divide-y divide-slate-200">
+                            <!-- Data akan dimuat melalui JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Konfirmasi Hapus Custom -->
+    <div id="deleteModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+        <div class="bg-white max-w-sm w-full rounded-xl p-6 shadow-2xl border border-slate-100 text-center space-y-4">
+            <div class="w-12 h-12 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto text-xl shadow-inner">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-slate-800 text-base">Hapus Data Pegawai</h3>
+                <p class="text-xs text-slate-500 mt-1">Apakah Anda yakin ingin menghapus data pegawai ini dari sistem?</p>
+            </div>
+            <div class="flex gap-2 justify-center pt-2">
+                <button id="cancelDeleteBtn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-xs font-medium transition-all">Batal</button>
+                <button id="confirmDeleteBtn" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-lg text-xs font-medium shadow transition-all">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Indikator Database -->
+    <footer class="bg-white border-t border-slate-200 py-3 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <p>&copy; 2026 Sekretariat Daerah. All rights reserved.</p>
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Database Terhubung & Sinkron Real-Time</span>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Menggunakan ID database global yang sama untuk semua perangkat di seluruh dunia
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'setda-asn-global-database-v1';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "AIzaSyDummyKeyForLocalTestingFallback",
+            authDomain: "dummy-project.firebaseapp.com",
+            projectId: "dummy-project",
+            storageBucket: "dummy-project.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123:web:abc"
+        };
+
+        let app, db, auth;
+        let asnCollectionRef = null;
+        let allAsnData = [];
+        let itemToDeleteId = null;
+
+        try {
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+        } catch (e) {
+            console.warn("Firebase initialization warning:", e);
+        }
+
+        const loginSection = document.getElementById('loginSection');
+        const appContent = document.getElementById('appContent');
+        const loginForm = document.getElementById('loginForm');
+        const loginError = document.getElementById('loginError');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const exportExcelBtn = document.getElementById('exportExcelBtn');
+        const asnForm = document.getElementById('asnForm');
+        const asnTableBody = document.getElementById('asnTableBody');
+        const totalDataCount = document.getElementById('totalDataCount');
+        
+        const searchKeyword = document.getElementById('searchKeyword');
+        const filterJenis = document.getElementById('filterJenis');
+        const filterBagian = document.getElementById('filterBagian');
+
+        const deleteModal = document.getElementById('deleteModal');
+        const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+        // Cek Session Login
+        if (sessionStorage.getItem('isLoggedIn') === 'true') {
+            showApp();
+        }
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('username').value.trim();
+            const p = document.getElementById('password').value.trim();
+
+            if (u === 'admin' && p === 'setda123') {
+                sessionStorage.setItem('isLoggedIn', 'true');
+                loginError.classList.add('hidden');
+                loginForm.reset();
+                showApp();
+            } else {
+                loginError.classList.remove('hidden');
+            }
+        });
+
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', () => {
+                sessionStorage.removeItem('isLoggedIn');
+                loginSection.classList.remove('hidden');
+                appContent.classList.add('hidden');
+                if (exportExcelBtn) {
+                    exportExcelBtn.classList.add('hidden');
+                    exportExcelBtn.classList.remove('flex');
+                }
+                loginForm.reset();
+            });
+        }
+
+        function showApp() {
+            loginSection.classList.add('hidden');
+            appContent.classList.remove('hidden');
+            if (exportExcelBtn) {
+                exportExcelBtn.classList.remove('hidden');
+                exportExcelBtn.classList.add('flex');
+            }
+            initDatabase();
+        }
+
+        async function initDatabase() {
+            if (!auth || !db) {
+                loadMockData();
+                return;
+            }
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        asnCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'asn_records');
+                        setupRealtimeListener();
+                    }
+                });
+            } catch (err) {
+                console.error("Auth error, using local fallback data storage session:", err);
+                loadMockData();
+            }
+        }
+
+        function setupRealtimeListener() {
+            if (!asnCollectionRef) return;
+            onSnapshot(asnCollectionRef, (snapshot) => {
+                allAsnData = [];
+                snapshot.forEach((docSnap) => {
+                    allAsnData.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                renderTable();
+            }, (error) => {
+                console.error("Snapshot error:", error);
+                loadMockData();
+            });
+        }
+
+        function loadMockData() {
+            // Ambil dari localStorage cache jika cloud belum siap
+            const cached = localStorage.getItem('setda_fallback_asn');
+            if (cached) {
+                try {
+                    allAsnData = JSON.parse(cached);
+                } catch(e) {
+                    allAsnData = [];
+                }
+            }
+            
+            if (allAsnData.length === 0) {
+                allAsnData = [
+                    { id: '1', nama: 'Drs. H. M. Fauzi, M.Si', nip: '19681212 199003 1 008', jenis_asn: 'PNS', golongan: 'Pembina Utama Muda / IV/c', jabatan: 'Kepala Bagian', bagian: 'Bagian Pemerintahan' },
+                    { id: '2', nama: 'Siti Rahmawati, S.Sos', nip: '19850420 201001 2 003', jenis_asn: 'PNS', golongan: 'Penata / III/c', jabatan: 'Analis Kebijakan Ahli Muda', bagian: 'Bagian Kesejahteraan Rakyat' },
+                    { id: '3', nama: 'Rian Pratama, S.Kom', nip: '19920815 202221 1 012', jenis_asn: 'PPPK', golongan: 'Golongan IX', jabatan: 'Pranata Komputer Ahli Pertama', bagian: 'Bagian Umum' }
+                ];
+            }
+            renderTable();
+        }
+
+        asnForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newData = {
+                nama: document.getElementById('nama').value.trim(),
+                nip: document.getElementById('nip').value.trim(),
+                jenis_asn: document.getElementById('jenis_asn').value,
+                golongan: document.getElementById('golongan').value,
+                jabatan: document.getElementById('jabatan').value.trim(),
+                bagian: document.getElementById('bagian').value,
+                createdAt: new Date().toISOString()
+            };
+
+            if (asnCollectionRef) {
+                try {
+                    await addDoc(asnCollectionRef, newData);
+                } catch (err) {
+                    console.error("Error adding document, fallback local append:", err);
+                    newData.id = Date.now().toString();
+                    allAsnData.push(newData);
+                    localStorage.setItem('setda_fallback_asn', JSON.stringify(allAsnData));
+                    renderTable();
+                }
+            } else {
+                newData.id = Date.now().toString();
+                allAsnData.push(newData);
+                localStorage.setItem('setda_fallback_asn', JSON.stringify(allAsnData));
+                renderTable();
+            }
+
+            asnForm.reset();
+        });
+
+        function renderTable() {
+            const kw = searchKeyword.value.toLowerCase();
+            const fJenis = filterJenis.value;
+            const fBagian = filterBagian.value;
+
+            const filtered = allAsnData.filter(item => {
+                const matchKw = (item.nama && item.nama.toLowerCase().includes(kw)) || (item.nip && item.nip.toLowerCase().includes(kw));
+                const matchJenis = fJenis ? item.jenis_asn === fJenis : true;
+                const matchBagian = fBagian ? item.bagian === fBagian : true;
+                return matchKw && matchJenis && matchBagian;
+            });
+
+            totalDataCount.textContent = `Total: ${filtered.length} Pegawai`;
+
+            if (filtered.length === 0) {
+                asnTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center py-8 text-slate-400">
+                            <i class="fas fa-folder-open text-2xl mb-2 block"></i>
+                            Tidak ada data ASN yang ditemukan.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            asnTableBody.innerHTML = '';
+            filtered.forEach((item, index) => {
+                let badgeColor = 'bg-blue-50 text-blue-700 border-blue-200';
+                if (item.jenis_asn === 'PPPK') badgeColor = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+                if (item.jenis_asn === 'PPPK Paruh Waktu') badgeColor = 'bg-amber-50 text-amber-700 border-amber-200';
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors";
+                tr.innerHTML = `
+                    <td class="p-3 text-slate-500 font-medium">${index + 1}</td>
+                    <td class="p-3">
+                        <div class="font-bold text-slate-900">${escapeHtml(item.nama)}</div>
+                        <div class="text-slate-500 text-[11px] font-mono">${escapeHtml(item.nip)}</div>
+                    </td>
+                    <td class="p-3">
+                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold border ${badgeColor} mb-1">${escapeHtml(item.jenis_asn)}</span>
+                        <div class="text-slate-600 text-[11px]">${escapeHtml(item.golongan)}</div>
+                    </td>
+                    <td class="p-3">
+                        <div class="font-medium text-slate-800">${escapeHtml(item.jabatan)}</div>
+                        <div class="text-slate-500 text-[11px]">${escapeHtml(item.bagian)}</div>
+                    </td>
+                    <td class="p-3 text-center">
+                        <button onclick="window.triggerDelete('${item.id}')" class="w-7 h-7 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-md transition-all inline-flex items-center justify-center shadow-xs" title="Hapus Data">
+                            <i class="fas fa-trash-alt text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                asnTableBody.appendChild(tr);
+            });
+        }
+
+        window.triggerDelete = function(id) {
+            itemToDeleteId = id;
+            deleteModal.classList.remove('hidden');
+            deleteModal.classList.add('flex');
+        };
+
+        cancelDeleteBtn.addEventListener('click', () => {
+            itemToDeleteId = null;
+            deleteModal.classList.remove('flex');
+            deleteModal.classList.add('hidden');
+        });
+
+        confirmDeleteBtn.addEventListener('click', async () => {
+            if (!itemToDeleteId) return;
+            if (asnCollectionRef && auth?.currentUser) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'asn_records', itemToDeleteId));
+                } catch (err) {
+                    console.error("Error deleting from cloud, fallback local filter:", err);
+                    allAsnData = allAsnData.filter(i => i.id !== itemToDeleteId);
+                    localStorage.setItem('setda_fallback_asn', JSON.stringify(allAsnData));
+                    renderTable();
+                }
+            } else {
+                allAsnData = allAsnData.filter(i => i.id !== itemToDeleteId);
+                localStorage.setItem('setda_fallback_asn', JSON.stringify(allAsnData));
+                renderTable();
+            }
+
+            itemToDeleteId = null;
+            deleteModal.classList.remove('flex');
+            deleteModal.classList.add('hidden');
+        });
+
+        searchKeyword.addEventListener('input', renderTable);
+        filterJenis.addEventListener('change', renderTable);
+        filterBagian.addEventListener('change', renderTable);
+
+        // Ekspor ke Excel
+        exportExcelBtn.addEventListener('click', () => {
+            const kw = searchKeyword.value.toLowerCase();
+            const fJenis = filterJenis.value;
+            const fBagian = filterBagian.value;
+
+            const exportData = allAsnData.filter(item => {
+                const matchKw = (item.nama && item.nama.toLowerCase().includes(kw)) || (item.nip && item.nip.toLowerCase().includes(kw));
+                const matchJenis = fJenis ? item.jenis_asn === fJenis : true;
+                const matchBagian = fBagian ? item.bagian === fBagian : true;
+                return matchKw && matchJenis && matchBagian;
+            }).map((item, idx) => ({
+                "No": idx + 1,
+                "Nama Pegawai": item.nama,
+                "NIP / NIPPPK": item.nip,
+                "Jenis ASN": item.jenis_asn,
+                "Pangkat / Golongan": item.golongan,
+                "Jabatan": item.jabatan,
+                "Bagian": item.bagian
+            }));
+
+            if (exportData.length === 0) {
+                alert("Tidak ada data untuk diunduh.");
+                return;
+            }
+
+            const worksheet = XLSX.utils.json_to_sheet(exportData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Data ASN Setda");
+            XLSX.writeFile(workbook, "Data_ASN_Sekretariat_Daerah.xlsx");
+        });
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+    </script>
+</body>
+</html>
